@@ -1,0 +1,195 @@
+{
+  "name": "Heat Alert Cotonou",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "3ef0003d-d83e-416c-b7a4-a4aa25a86cb5",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "https://api.open-meteo.com/v1/forecast?latitude=6.37&longitude=2.43&hourly=temperature_2m,relative_humidity_2m,apparent_temperature&daily=temperature_2m_max,apparent_temperature_max&timezone=Africa/Porto-Novo&forecast_days=1",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "f0d218ed-97f5-4aea-9512-1dffb208cd80",
+      "name": "HTTP Request",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "a9ee8447-8003-474a-a231-bfb5d3a18fd8",
+              "leftValue": "={{ $json.daily.apparent_temperature_max[0] }}",
+              "rightValue": 36,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        448,
+        0
+      ],
+      "id": "b0af3d0e-612a-44fc-a3e1-70762b6b4bbf",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "authentication": "webhook",
+        "content": "=🌡️ **Alerte chaleur à Cotonou**\nTempérature ressentie max : {{ $('If').first().json.daily.apparent_temperature_max[0] }} °C (réelle : {{ $('If').first().json.daily.temperature_2m_max[0] }} °C)\nHeures à éviter : {{ $('If').first().json.hourly.time.filter((t, i) => $('If').first().json.hourly.apparent_temperature[i] >= 36).map(t => t.slice(11, 13) + ' h').join(', ') }}\n\n**Conseils**\n{{ $json.content?.parts?.[0]?.text ?? \"- Buvez de l'eau régulièrement.\\n- Évitez le soleil aux heures indiquées.\\n- Surveillez les enfants et les personnes âgées.\" }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2.1,
+      "position": [
+        1248,
+        -96
+      ],
+      "id": "771b1c53-8411-443b-8326-ee400bb002ab",
+      "name": "Discord",
+      "webhookId": "a19575fc-c1cf-4e63-988e-35d7f153a1c3",
+      "credentials": {
+        "discordWebhookApi": {
+          "id": "kA4WhH5wERNxorAn",
+          "name": "Discord Webhook account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-3-flash-preview",
+          "mode": "list",
+          "cachedResultName": "Gemini 3 Flash Preview"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Tu rédiges une alerte chaleur pour les habitants de Cotonou, au Bénin.\n\nDonnées du jour :\n- Température ressentie maximale : {{ $json.daily.apparent_temperature_max[0] }} °C\n- Heures les plus chaudes : {{ $json.hourly.time.filter((t, i) => $json.hourly.apparent_temperature[i] >= 36).map(t => t.slice(11, 13) + ' h').join(', ') }}\n\nÉcris exactement 3 conseils courts et concrets, un par ligne, chacun commençant par \"- \".\nPense aux personnes qui travaillent dehors, aux zémidjans, aux enfants et aux personnes âgées.\nFrançais simple, 20 mots maximum par conseil.\nNe répète pas les chiffres. Pas d'introduction, pas de conclusion."
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        672,
+        -96
+      ],
+      "id": "5b18f5fc-4317-4107-b08c-f702b2c870d6",
+      "name": "Message a model",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googlePalmApi": {
+          "id": "HOFvbSBdUpsPpUBx",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "vZcWUY2XLOdNb83y",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "1824f9c5-f3cf-4605-958b-d0547fe1f201",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f45abcb21e76e6af35a05f13d10dcd2de96a6e42ff31fdb3640a525fb0022b52"
+  },
+  "nodeGroups": [],
+  "id": "vYDLvaDOL9BpQccc",
+  "tags": []
+}

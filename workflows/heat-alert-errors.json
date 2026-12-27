@@ -1,0 +1,65 @@
+{
+  "name": "Heat Alert - Errors",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "c6ca1e31-5ee1-4bd5-85e4-5647d79f12ff",
+      "name": "Error Trigger"
+    },
+    {
+      "parameters": {
+        "authentication": "webhook",
+        "content": "=⚠️ Échec du workflow : {{ $json.workflow.name }}\nNode : {{ $json.execution?.lastNodeExecuted ?? \"déclencheur\" }}\nErreur : {{ $json.execution?.error?.message ?? $json.trigger?.error?.message }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2.1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "57acb1b8-5d79-47f2-971e-5a0dc11788fc",
+      "name": "Discord",
+      "webhookId": "998b163d-9868-4bfd-8be7-138aaffe73da",
+      "credentials": {
+        "discordWebhookApi": {
+          "id": "kA4WhH5wERNxorAn",
+          "name": "Discord Webhook account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "0f4d2ab6-cee1-4cc9-8a81-b1d128c6764e",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f45abcb21e76e6af35a05f13d10dcd2de96a6e42ff31fdb3640a525fb0022b52"
+  },
+  "nodeGroups": [],
+  "id": "vZcWUY2XLOdNb83y",
+  "tags": []
+}
